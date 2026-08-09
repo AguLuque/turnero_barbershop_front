@@ -18,6 +18,25 @@ export function soportaNotificacionesPush(): boolean {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
+// En iOS Safari no existe display-mode: standalone como indicador confiable,
+// por eso se suma el chequeo de navigator.standalone (propiedad no estandar
+// que Safari expone solo cuando la app corre instalada desde el home screen).
+export function estaInstaladaComoPWA(): boolean {
+  const enStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  const enStandaloneIOS = (window.navigator as { standalone?: boolean }).standalone === true;
+  return enStandalone || enStandaloneIOS;
+}
+
+export function traducirErrorNotificaciones(mensajeOriginal: string): string {
+  const mensaje = mensajeOriginal.toLowerCase();
+
+  if (mensaje.includes('push service error') || mensaje.includes('registration failed')) {
+    return "No pudimos activar las notificaciones en este navegador. Para recibirlas de forma confiable, instalá la aplicación en tu pantalla de inicio (buscá la opción 'Agregar a pantalla de inicio' en el menú de tu navegador) y volvé a intentarlo desde ahí.";
+  }
+
+  return mensajeOriginal;
+}
+
 export async function suscribirseANotificaciones(): Promise<void> {
   if (!soportaNotificacionesPush()) {
     throw new Error('Tu navegador no soporta notificaciones');

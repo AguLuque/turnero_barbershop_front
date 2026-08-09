@@ -9,11 +9,16 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePerfil } from '../hooks/usePerfil';
 import { useAuth } from '../hooks/useAuth';
-import { soportaNotificacionesPush, suscribirseANotificaciones } from '../servicio/notificacionesPush.servicio';
+import {
+  estaInstaladaComoPWA,
+  soportaNotificacionesPush,
+  suscribirseANotificaciones,
+  traducirErrorNotificaciones,
+} from '../servicio/notificacionesPush.servicio';
 
 export function Perfil() {
   const { perfil, cargando, actualizar } = usePerfil();
-  const { sesion, cerrarSesion } = useAuth();
+  const { sesion, cerrarSesion, reintentarCargarPerfil } = useAuth();
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -31,6 +36,9 @@ export function Perfil() {
     setGuardando(true);
     try {
       await actualizar({ nombre_completo: nombre, telefono });
+      // El perfil del AuthContext (el que usa Home.tsx para decidir si redirigir)
+      // vive aparte del de usePerfil, asi que hay que refrescarlo a mano.
+      await reintentarCargarPerfil();
       toast.success('Perfil actualizado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el perfil');
@@ -41,12 +49,17 @@ export function Perfil() {
 
   async function handleActivarNotificaciones() {
     if (suscribiendo) return;
+    if (!estaInstaladaComoPWA()) {
+      toast.info('Para recibir recordatorios de tus turnos, primero instalá la aplicación en tu pantalla de inicio.');
+      return;
+    }
     setSuscribiendo(true);
     try {
       await suscribirseANotificaciones();
       toast.success('¡Listo! Te vamos a avisar antes de cada turno');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo activar las notificaciones');
+      const mensajeOriginal = error instanceof Error ? error.message : 'No se pudo activar las notificaciones';
+      toast.error(traducirErrorNotificaciones(mensajeOriginal));
     } finally {
       setSuscribiendo(false);
     }
