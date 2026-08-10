@@ -17,6 +17,7 @@ import { TarjetaBloqueo } from '../components/turnos/InfoBloqueoHorario.admin';
 import { ModalConfirmarDesbloqueo } from '../components/turnos/confirmarDesbloqueoHorario.admin';
 
 const DURACIONES_TURNO = [15, 20, 30, 40, 45, 60, 90];
+const BLOQUEOS_POR_PAGINA = 10;
 
 const DIAS_SEMANA = [
   { valor: 1, etiqueta: 'Lunes' },
@@ -36,8 +37,12 @@ export function Horarios() {
 
   const [mostrarFormularioBloqueo, setMostrarFormularioBloqueo] = useState(false);
   const [bloqueos, setBloqueos] = useState<HorarioBloqueado[]>([]);
+  const [totalBloqueos, setTotalBloqueos] = useState(0);
   const [cargandoBloqueos, setCargandoBloqueos] = useState(true);
+  const [cargandoMasBloqueos, setCargandoMasBloqueos] = useState(false);
   const [bloqueoADesbloquear, setBloqueoADesbloquear] = useState<HorarioBloqueado | null>(null);
+
+  const hayMasBloqueos = bloqueos.length < totalBloqueos;
 
   const [duracionTurno, setDuracionTurno] = useState<number | null>(null);
   const [guardandoDuracion, setGuardandoDuracion] = useState(false);
@@ -65,10 +70,26 @@ export function Horarios() {
   async function cargarBloqueos() {
     setCargandoBloqueos(true);
     try {
-      const resultado = await horariosServicio.listarBloqueos();
-      setBloqueos(resultado);
+      const resultado = await horariosServicio.listarBloqueos({ limit: BLOQUEOS_POR_PAGINA, offset: 0 });
+      setBloqueos(resultado.bloqueos);
+      setTotalBloqueos(resultado.total);
     } finally {
       setCargandoBloqueos(false);
+    }
+  }
+
+  async function cargarMasBloqueos() {
+    if (cargandoMasBloqueos) return;
+    setCargandoMasBloqueos(true);
+    try {
+      const resultado = await horariosServicio.listarBloqueos({
+        limit: BLOQUEOS_POR_PAGINA,
+        offset: bloqueos.length,
+      });
+      setBloqueos((actual) => [...actual, ...resultado.bloqueos]);
+      setTotalBloqueos(resultado.total);
+    } finally {
+      setCargandoMasBloqueos(false);
     }
   }
 
@@ -227,6 +248,17 @@ export function Horarios() {
             {bloqueos.map((bloqueo) => (
               <TarjetaBloqueo key={bloqueo.id} bloqueo={bloqueo} onDesbloquear={setBloqueoADesbloquear} />
             ))}
+
+            {hayMasBloqueos && (
+              <Button
+                variant="outline"
+                className="mt-2 w-full"
+                onClick={cargarMasBloqueos}
+                disabled={cargandoMasBloqueos}
+              >
+                {cargandoMasBloqueos ? 'Cargando...' : 'Ver más días bloqueados'}
+              </Button>
+            )}
           </div>
         )}
       </div>

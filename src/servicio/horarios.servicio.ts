@@ -22,6 +22,16 @@ interface RespuestaCrearBloqueo {
   turnosCancelados: number;
 }
 
+export interface OpcionesListarBloqueos {
+  limit?: number;
+  offset?: number;
+}
+
+export interface RespuestaBloqueos {
+  bloqueos: HorarioBloqueado[];
+  total: number;
+}
+
 export const horariosServicio = {
   async listarFranjasDelDia(diaSemana: number): Promise<HorarioAtencion[]> {
     const idPeluqueria = await obtenerIdPeluqueriaActual();
@@ -56,12 +66,9 @@ export const horariosServicio = {
     });
   },
 
-  async listarBloqueos(): Promise<HorarioBloqueado[]> {
+  async listarBloqueos(opciones: OpcionesListarBloqueos = {}): Promise<RespuestaBloqueos> {
     const idPeluqueria = await obtenerIdPeluqueriaActual();
-    const { bloqueos } = await apiFetch<{ bloqueos: HorarioBloqueado[] }>(
-      API_ROUTES.horarios.listarBloqueos(idPeluqueria)
-    );
-    return bloqueos;
+    return apiFetch<RespuestaBloqueos>(API_ROUTES.horarios.listarBloqueos(idPeluqueria, opciones));
   },
 
   async eliminarBloqueo(idBloqueo: string): Promise<void> {

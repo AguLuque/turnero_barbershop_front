@@ -1,7 +1,18 @@
+interface OpcionesPaginacion {
+  limit?: number;
+  offset?: number;
+}
+
 export const API_ROUTES = {
   perfiles: {
     miPerfil: '/perfiles/mi-perfil',
-    clientes: (idPeluqueria: string) => `/perfiles/clientes?idPeluqueria=${idPeluqueria}`,
+    clientes: (idPeluqueria: string, opciones: OpcionesPaginacion & { busqueda?: string } = {}) => {
+      const params = new URLSearchParams({ idPeluqueria });
+      if (opciones.limit !== undefined) params.set('limit', String(opciones.limit));
+      if (opciones.offset !== undefined) params.set('offset', String(opciones.offset));
+      if (opciones.busqueda) params.set('busqueda', opciones.busqueda);
+      return `/perfiles/clientes?${params.toString()}`;
+    },
   },
 
   turnos: {
@@ -32,7 +43,12 @@ export const API_ROUTES = {
     agregarFranja: '/horarios/dia',
     eliminarFranja: (idFranja: string) => `/horarios/dia/${idFranja}`,
     bloqueo: '/horarios/bloqueo',
-    listarBloqueos: (idPeluqueria: string) => `/horarios/bloqueo?idPeluqueria=${idPeluqueria}`,
+    listarBloqueos: (idPeluqueria: string, opciones: OpcionesPaginacion = {}) => {
+      const params = new URLSearchParams({ idPeluqueria });
+      if (opciones.limit !== undefined) params.set('limit', String(opciones.limit));
+      if (opciones.offset !== undefined) params.set('offset', String(opciones.offset));
+      return `/horarios/bloqueo?${params.toString()}`;
+    },
     eliminarBloqueo: (idBloqueo: string) => `/horarios/bloqueo/${idBloqueo}`,
   },
 

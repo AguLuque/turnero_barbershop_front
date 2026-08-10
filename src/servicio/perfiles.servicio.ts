@@ -6,6 +6,17 @@ import { obtenerIdPeluqueriaActual } from './peluqueriaActual.servicio';
 
 type CambiosPerfil = Partial<Pick<Perfil, 'nombre_completo' | 'telefono' | 'foto_url'>>;
 
+export interface OpcionesListarClientes {
+  limit?: number;
+  offset?: number;
+  busqueda?: string;
+}
+
+export interface RespuestaClientes {
+  clientes: ClienteAdmin[];
+  total: number;
+}
+
 export const perfilesServicio = {
   async obtenerMiPerfil(): Promise<Perfil> {
     const { perfil } = await apiFetch<{ perfil: Perfil }>(API_ROUTES.perfiles.miPerfil);
@@ -25,11 +36,8 @@ export const perfilesServicio = {
     return perfil;
   },
 
-  async adminListarClientes(): Promise<ClienteAdmin[]> {
+  async adminListarClientes(opciones: OpcionesListarClientes = {}): Promise<RespuestaClientes> {
     const idPeluqueria = await obtenerIdPeluqueriaActual();
-    const { clientes } = await apiFetch<{ clientes: ClienteAdmin[] }>(
-      API_ROUTES.perfiles.clientes(idPeluqueria)
-    );
-    return clientes;
+    return apiFetch<RespuestaClientes>(API_ROUTES.perfiles.clientes(idPeluqueria, opciones));
   },
 };

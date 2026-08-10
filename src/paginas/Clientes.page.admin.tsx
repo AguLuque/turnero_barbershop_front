@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useClientes } from '../hooks/useClientes.Admin';
@@ -8,17 +9,25 @@ import { TarjetaCliente } from '../components/turnos/infoCliente.admin';
 import type { ClienteAdmin } from '../types/dominio.types';
 
 const MINIMO_CARACTERES_BUSQUEDA = 3;
+const DEMORA_BUSQUEDA_MS = 300;
 
 export function Clientes() {
-  const { clientes, cargando } = useClientes();
+  const [busquedaInput, setBusquedaInput] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const navigate = useNavigate();
 
-  const clientesFiltrados = useMemo(() => {
-    const texto = busqueda.trim();
-    if (texto.length < MINIMO_CARACTERES_BUSQUEDA) return clientes;
-    return clientes.filter((c) => c.nombre.toLowerCase().includes(texto.toLowerCase()));
-  }, [clientes, busqueda]);
+  // Ahora la busqueda le pega al backend, asi que esperamos a que el
+  // peluquero termine de tipear antes de disparar el request (si no,
+  // saldria un llamado a la API por cada letra).
+  useEffect(() => {
+    const texto = busquedaInput.trim();
+    const id = setTimeout(() => {
+      setBusqueda(texto.length >= MINIMO_CARACTERES_BUSQUEDA ? texto : '');
+    }, DEMORA_BUSQUEDA_MS);
+    return () => clearTimeout(id);
+  }, [busquedaInput]);
+
+  const { clientes, cargando, cargandoMas, hayMasClientes, cargarMas } = useClientes(busqueda);
 
   function handleVerHistorial(cliente: ClienteAdmin) {
     navigate('/admin/clientes/historial', { state: { cliente } });
@@ -31,8 +40,8 @@ export function Clientes() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
         <Input
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
+          value={busquedaInput}
+          onChange={(e) => setBusquedaInput(e.target.value)}
           placeholder={`Buscar cliente (mín. ${MINIMO_CARACTERES_BUSQUEDA} letras)...`}
           className="pl-9"
         />
@@ -44,15 +53,13 @@ export function Clientes() {
             <Skeleton key={i} className="h-16 w-full" />
           ))}
         </div>
-      ) : clientesFiltrados.length === 0 ? (
+      ) : clientes.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          {busqueda.trim().length >= MINIMO_CARACTERES_BUSQUEDA
-            ? 'No se encontraron clientes con ese nombre'
-            : 'Todavía no hay clientes registrados'}
+          {busqueda ? 'No se encontraron clientes con ese nombre' : 'Todavía no hay clientes registrados'}
         </p>
       ) : (
         <div className="flex flex-col gap-2">
-          {clientesFiltrados.map((cliente, index) => (
+          {clientes.map((cliente, index) => (
             <div
               key={cliente.id}
               onClick={() => handleVerHistorial(cliente)}
@@ -64,6 +71,17 @@ export function Clientes() {
               />
             </div>
           ))}
+
+          {hayMasClientes && (
+            <Button
+              variant="outline"
+              className="mt-2 w-full"
+              onClick={cargarMas}
+              disabled={cargandoMas}
+            >
+              {cargandoMas ? 'Cargando...' : 'Ver más clientes'}
+            </Button>
+          )}
         </div>
       )}
     </div>
