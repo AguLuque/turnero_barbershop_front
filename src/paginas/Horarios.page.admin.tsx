@@ -31,7 +31,7 @@ const DIAS_SEMANA = [
 
 export function Horarios() {
   const [diaSemana, setDiaSemana] = useState(1);
-  const { franjas, cargando, recargar } = useHorarios(diaSemana);
+  const { franjas, cargando, error: errorFranjas, recargar } = useHorarios(diaSemana);
   const [mostrarFormularioFranja, setMostrarFormularioFranja] = useState(false);
   const [franjaAEliminar, setFranjaAEliminar] = useState<HorarioAtencion | null>(null);
 
@@ -50,6 +50,10 @@ export function Horarios() {
   useEffect(() => {
     obtenerDuracionTurnoActual().then(setDuracionTurno);
   }, []);
+
+  useEffect(() => {
+    if (errorFranjas) toast.error(errorFranjas);
+  }, [errorFranjas]);
 
   async function handleCambiarDuracionTurno(nuevaDuracion: number) {
     if (guardandoDuracion) return;
