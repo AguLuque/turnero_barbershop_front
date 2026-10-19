@@ -28,5 +28,10 @@ export function useTurnosAdmin(fecha: string) {
     recargar();
   }, [recargar]);
 
-  return { turnos, cargando, error, recargar };
+  // Actualiza un turno en la lista sin volver a pedir todo al servidor.
+  const reemplazarTurno = useCallback((turno: Turno) => {
+    setTurnos((actuales) => actuales.map((t) => (t.id === turno.id ? turno : t)));
+  }, []);
+
+  return { turnos, cargando, error, recargar, reemplazarTurno };
 }

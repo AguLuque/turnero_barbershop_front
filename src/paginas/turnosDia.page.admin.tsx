@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ChevronLeft, ChevronRight, CalendarDays, Plus } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -23,32 +23,38 @@ function sumarDias(fecha: Date, dias: number): Date {
 export function TurnosDelDia() {
   const [fecha, setFecha] = useState(new Date());
   const fechaISO = fechaAISO(fecha);
-  const { turnos, cargando, recargar } = useTurnosAdmin(fechaISO);
+  const { turnos, cargando, error, recargar, reemplazarTurno } = useTurnosAdmin(fechaISO);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [turnoAConfirmarFalto, setTurnoAConfirmarFalto] = useState<Turno | null>(null);
   const [turnoAConfirmarCancelacion, setTurnoAConfirmarCancelacion] = useState<Turno | null>(null);
 
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+
+  // El cambio se muestra al instante y despues se confirma con lo que devuelve
+  // el servidor; si falla, el turno vuelve a como estaba.
   async function handleConfirmarFalto(turno: Turno) {
+    setTurnoAConfirmarFalto(null);
+    reemplazarTurno({ ...turno, estado: 'falto' });
     try {
-      await turnosServicio.marcarFalto(turno.id);
+      reemplazarTurno(await turnosServicio.marcarFalto(turno.id));
       toast.success('Turno marcado como falto correctamente');
-      await recargar();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo marcar el turno como falto');
-    } finally {
-      setTurnoAConfirmarFalto(null);
+    } catch (err) {
+      reemplazarTurno(turno);
+      toast.error(err instanceof Error ? err.message : 'No se pudo marcar el turno como falto');
     }
   }
 
   async function handleConfirmarCancelacion(turno: Turno) {
+    setTurnoAConfirmarCancelacion(null);
+    reemplazarTurno({ ...turno, estado: 'cancelado' });
     try {
-      await turnosServicio.cancelar(turno.id);
+      reemplazarTurno(await turnosServicio.cancelar(turno.id));
       toast.success('Turno cancelado correctamente');
-      await recargar();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cancelar el turno');
-    } finally {
-      setTurnoAConfirmarCancelacion(null);
+    } catch (err) {
+      reemplazarTurno(turno);
+      toast.error(err instanceof Error ? err.message : 'No se pudo cancelar el turno');
     }
   }
 
@@ -86,6 +92,13 @@ export function TurnosDelDia() {
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-20 w-full" />
           ))}
+        </div>
+      ) : error && turnos.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <p className="text-sm text-muted-foreground">No pudimos cargar los turnos de este día.</p>
+          <Button variant="outline" size="sm" onClick={recargar}>
+            Reintentar
+          </Button>
         </div>
       ) : turnos.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No hay turnos cargados este día</p>

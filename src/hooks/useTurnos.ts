@@ -24,9 +24,20 @@ export function useTurnos() {
     recargar();
   }, [recargar]);
 
+  // Muestra el turno como cancelado al instante y lo confirma con la respuesta
+  // del servidor; si falla, lo vuelve a su estado anterior.
   async function cancelarTurno(idTurno: string) {
-    await turnosServicio.cancelar(idTurno);
-    await recargar();
+    const anterior = turnos.find((t) => t.id === idTurno);
+    const reemplazar = (turno: Turno) =>
+      setTurnos((actuales) => actuales.map((t) => (t.id === turno.id ? turno : t)));
+
+    if (anterior) reemplazar({ ...anterior, estado: 'cancelado' });
+    try {
+      reemplazar(await turnosServicio.cancelar(idTurno));
+    } catch (err) {
+      if (anterior) reemplazar(anterior);
+      throw err;
+    }
   }
 
   return { turnos, cargando, error, recargar, cancelarTurno };

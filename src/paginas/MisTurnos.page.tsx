@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TarjetaTurno } from '../components/turnos/infoTurno.cliente';
@@ -10,7 +10,7 @@ import type { Turno } from '../types/dominio.types';
 type Tab = 'activas' | 'pasadas' | 'canceladas';
 
 export function MisTurnos() {
-  const { turnos, cargando, cancelarTurno } = useTurnos();
+  const { turnos, cargando, error, cancelarTurno } = useTurnos();
   const [turnoACancelar, setTurnoACancelar] = useState<Turno | null>(null);
   const [tab, setTab] = useState<Tab>('activas');
 
@@ -28,14 +28,17 @@ export function MisTurnos() {
     };
   }, [turnos]);
 
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+
   async function handleConfirmarCancelacion(turno: Turno) {
+    setTurnoACancelar(null);
     try {
       await cancelarTurno(turno.id);
       toast.success('Turno cancelado');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo cancelar el turno');
-    } finally {
-      setTurnoACancelar(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo cancelar el turno');
     }
   }
 
