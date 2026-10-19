@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Turno } from '../../types/dominio.types';
 import { formatearFechaLegible, formatearHora, turnoYaOcurrio } from '../../utils/formatoFecha';
+import { formatearPrecio } from '../../utils/formatoPrecio';
 
 const ESTILOS_ESTADO: Record<Turno['estado'], string> = {
   confirmado: 'bg-green-100 text-green-700',
@@ -35,6 +36,11 @@ export function TarjetaTurno({ turno, onCancelar }: Props) {
           <p className="font-medium capitalize">{formatearFechaLegible(turno.fecha)}</p>
           <p className="text-sm text-muted-foreground">{formatearHora(turno.hora)} hs</p>
           <p className="text-sm text-muted-foreground">{turno.nombre_cliente}</p>
+          {turno.nombre_servicio && (
+            <p className="text-sm text-muted-foreground">
+              {turno.nombre_servicio} · {formatearPrecio(turno.precio)}
+            </p>
+          )}
           <Badge className={`mt-2 ${ESTILOS_ESTADO[estadoEfectivo]}`}>{ETIQUETAS_ESTADO[estadoEfectivo]}</Badge>
         </div>
         {turno.estado === 'confirmado' && !yaOcurrio && (

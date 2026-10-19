@@ -52,6 +52,13 @@ export const API_ROUTES = {
     eliminarBloqueo: (idBloqueo: string) => `/horarios/bloqueo/${idBloqueo}`,
   },
 
+  servicios: {
+    base: '/servicios',
+    activos: (idPeluqueria: string) => `/servicios?idPeluqueria=${idPeluqueria}`,
+    admin: '/servicios/admin',
+    porId: (idServicio: string) => `/servicios/${idServicio}`,
+  },
+
   notificaciones: {
     suscribir: '/notificaciones/suscribir',
   },

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import type { Turno } from '../../types/dominio.types';
 import { formatearHora, fechaAISO } from '../../utils/formatoFecha';
 import { armarLinkWhatsapp } from '../../utils/whatsapp';
+import { formatearPrecio } from '../../utils/formatoPrecio';
 
 const ESTILOS_ESTADO: Record<Turno['estado'], string> = {
   confirmado: 'bg-green-100 text-green-700',
@@ -43,6 +44,11 @@ export function TarjetaTurnoAdmin({ turno, onMarcarFalto, onCancelar }: Props) {
         <div className="flex flex-col gap-1">
           <p className="font-medium">{formatearHora(turno.hora)} hs</p>
           <p className="text-sm text-muted-foreground">{turno.nombre_cliente}</p>
+          {turno.nombre_servicio && (
+            <p className="text-sm text-muted-foreground">
+              {turno.nombre_servicio} · {formatearPrecio(turno.precio)}
+            </p>
+          )}
           {turno.telefono_cliente && (
             <a
               href={armarLinkWhatsapp(turno.telefono_cliente, mensajeWhatsapp)}

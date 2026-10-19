@@ -9,6 +9,7 @@ interface DatosReserva {
   hora: string;
   nombreCliente: string;
   telefonoCliente?: string;
+  idServicio?: string;
 }
 
 export const turnosServicio = {

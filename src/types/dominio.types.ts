@@ -31,10 +31,22 @@ export interface Turno {
   fecha: string;
   hora: string;
   precio: number;
+  id_servicio: string | null;
+  nombre_servicio: string | null;
   estado: EstadoTurno;
   creado_por: CreadoPor;
   id_turno_fijo: string | null;
   se_aplico_recargo_cancelacion: boolean;
+  creado_en: string;
+}
+
+export interface Servicio {
+  id: string;
+  id_peluqueria: string;
+  nombre: string;
+  precio: number;
+  activo: boolean;
+  orden: number;
   creado_en: string;
 }
 

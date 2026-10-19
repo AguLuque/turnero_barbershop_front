@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { CalendarClock, Repeat, Clock, Users } from 'lucide-react';
+import { CalendarClock, Repeat, Clock, Users, Scissors } from 'lucide-react';
 import { toast } from 'sonner';
 
 const items = [
@@ -7,6 +7,7 @@ const items = [
   { to: '/admin/fijos', label: 'Fijos', icono: Repeat, disponible: true },
   { to: '/admin/horarios', label: 'Horarios', icono: Clock, disponible: true },
   { to: '/admin/clientes', label: 'Clientes', icono: Users, disponible: true },
+  { to: '/admin/servicios', label: 'Servicios', icono: Scissors, disponible: true },
 ];
 
 export function AdminBottomNav() {
@@ -19,7 +20,7 @@ export function AdminBottomNav() {
             to={to}
             end
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 px-4 pb-2 text-xs ${isActive ? 'text-primary' : 'text-muted-foreground'
+              `flex flex-col items-center gap-1 px-2 pb-2 text-xs ${isActive ? 'text-primary' : 'text-muted-foreground'
               }`
             }
           >
@@ -30,7 +31,7 @@ export function AdminBottomNav() {
           <button
             key={to}
             onClick={() => toast('Próximamente')}
-            className="flex flex-col items-center gap-1 px-4 pb-2 text-xs text-muted-foreground/40"
+            className="flex flex-col items-center gap-1 px-2 pb-2 text-xs text-muted-foreground/40"
           >
             <Icono size={22} />
             {label}

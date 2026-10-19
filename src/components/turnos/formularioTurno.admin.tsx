@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { turnosServicio } from '../../servicio/turnos.servicio';
+import { useServicios } from '../../hooks/useServicios';
+import { formatearPrecio } from '../../utils/formatoPrecio';
 import type { SlotDisponible } from '../../types/dominio.types';
 
 interface Props {
@@ -26,20 +28,33 @@ export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Pro
   const [hora, setHora] = useState('');
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
+  const [idServicio, setIdServicio] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const { servicios, recargar: recargarServicios } = useServicios();
 
   useEffect(() => {
     if (abierto) {
       setHora('');
       setNombre('');
       setTelefono('');
+      setIdServicio('');
+      recargarServicios();
       setCargandoSlots(true);
       turnosServicio
         .obtenerDisponibilidad(fecha)
         .then((resultado) => setSlots(resultado.slots))
         .finally(() => setCargandoSlots(false));
     }
-  }, [abierto, fecha]);
+  }, [abierto, fecha, recargarServicios]);
+
+  // Preselecciona el primer servicio, y corrige la seleccion si el elegido ya no existe.
+  useEffect(() => {
+    if (abierto && !servicios.some((s) => s.id === idServicio)) {
+      setIdServicio(servicios[0]?.id ?? '');
+    }
+  }, [abierto, servicios, idServicio]);
+
+  const servicioElegido = servicios.find((s) => s.id === idServicio);
 
   const disponibles = slots.filter((slot) => slot.disponible);
   const noAtiendeEsteDia = !cargandoSlots && slots.length === 0;
@@ -55,6 +70,7 @@ export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Pro
         hora,
         nombreCliente: nombre.trim(),
         telefonoCliente: telefono.trim(),
+        idServicio: idServicio || undefined,
       });
       onCreado();
       onCerrar();
@@ -99,6 +115,26 @@ export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Pro
               </Select>
             )}
           </div>
+
+          {servicios.length > 0 && (
+            <div className="space-y-1">
+              <Label>Servicio</Label>
+              <Select value={idServicio} onValueChange={(value) => setIdServicio(value ?? '')}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Elegí un servicio">
+                    {servicioElegido && `${servicioElegido.nombre} · ${formatearPrecio(servicioElegido.precio)}`}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  {servicios.map((servicio) => (
+                    <SelectItem key={servicio.id} value={servicio.id}>
+                      {servicio.nombre} · {formatearPrecio(servicio.precio)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-1">
             <Label htmlFor="nombre-admin">Nombre y apellido</Label>

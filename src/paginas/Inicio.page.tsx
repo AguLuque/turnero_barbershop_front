@@ -22,7 +22,7 @@ export function Inicio() {
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const navigate = useNavigate();
 
-  async function handleConfirmar(datos: { nombreCliente: string; telefonoCliente: string }) {
+  async function handleConfirmar(datos: { nombreCliente: string; telefonoCliente: string; idServicio?: string }) {
     if (!horaSeleccionada) return;
     try {
       await turnosServicio.reservar({ fecha: fechaISO, hora: horaSeleccionada, ...datos });

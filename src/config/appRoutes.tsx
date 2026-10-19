@@ -14,5 +14,6 @@ export const APP_ROUTES = {
     turnosFijos: '/admin/fijos',
     horarios: '/admin/horarios',
     clientes: '/admin/clientes',
+    servicios: '/admin/servicios',
   },
 } as const;

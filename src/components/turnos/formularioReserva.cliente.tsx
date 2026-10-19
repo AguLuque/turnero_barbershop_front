@@ -10,16 +10,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatearFechaLegible } from '../../utils/formatoFecha';
-
-// TODO: cuando exista un endpoint publico de peluqueria, traer este precio del back
-// en vez de tenerlo fijo aca (hoy el back ya calcula el precio real al reservar,
-// esto es solo para mostrarlo antes de confirmar).
-const PRECIO_CORTE = 15000;
+import { formatearPrecio } from '../../utils/formatoPrecio';
+import { useServicios } from '../../hooks/useServicios';
 
 interface DatosFormulario {
   nombreCliente: string;
   telefonoCliente: string;
+  idServicio?: string;
 }
 
 interface Props {
@@ -43,7 +42,14 @@ export function FormularioReserva({
 }: Props) {
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
+  const [idServicio, setIdServicio] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const { servicios, cargando: cargandoServicios, recargar: recargarServicios } = useServicios();
+
+  // Se vuelven a pedir al abrir, para mostrar siempre los precios vigentes.
+  useEffect(() => {
+    if (abierto) recargarServicios();
+  }, [abierto, recargarServicios]);
 
   // Al abrir el formulario, se autocompleta con los datos del perfil del cliente logueado.
   // Sigue siendo editable por si quiere reservar a nombre de otra persona.
@@ -54,12 +60,26 @@ export function FormularioReserva({
     }
   }, [abierto, nombreSugerido, telefonoSugerido]);
 
+  // Preselecciona el primer servicio, y corrige la seleccion si el elegido ya no existe.
+  useEffect(() => {
+    if (abierto && !servicios.some((s) => s.id === idServicio)) {
+      setIdServicio(servicios[0]?.id ?? '');
+    }
+  }, [abierto, servicios, idServicio]);
+
+  // Si la barberia no cargo servicios, se puede reservar igual (el back usa el precio base).
+  const faltaElegirServicio = servicios.length > 0 && !idServicio;
+
   async function handleConfirmar() {
     if (enviando) return;
-    if (!nombre.trim()) return;
+    if (!nombre.trim() || faltaElegirServicio) return;
     setEnviando(true);
     try {
-      await onConfirmar({ nombreCliente: nombre.trim(), telefonoCliente: telefono.trim() });
+      await onConfirmar({
+        nombreCliente: nombre.trim(),
+        telefonoCliente: telefono.trim(),
+        idServicio: idServicio || undefined,
+      });
     } finally {
       setEnviando(false);
     }
@@ -87,17 +107,45 @@ export function FormularioReserva({
               placeholder="3512345678"
             />
           </div>
-          <div className="flex items-center justify-between rounded-md bg-muted p-3">
-            <span className="text-sm text-muted-foreground">Precio del corte</span>
-            <span className="font-semibold">${PRECIO_CORTE.toLocaleString('es-AR')}</span>
-          </div>
+
+          {cargandoServicios ? (
+            <Skeleton className="h-20 w-full" />
+          ) : (
+            servicios.length > 0 && (
+              <div className="space-y-2">
+                <Label id="label-servicio">Servicio</Label>
+                <div role="radiogroup" aria-labelledby="label-servicio" className="grid gap-2">
+                  {servicios.map((servicio) => {
+                    const seleccionado = servicio.id === idServicio;
+                    return (
+                      <button
+                        key={servicio.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={seleccionado}
+                        onClick={() => setIdServicio(servicio.id)}
+                        className={`flex items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+                          seleccionado
+                            ? 'border-primary bg-primary/5'
+                            : 'border-border bg-background hover:border-primary/40'
+                        }`}
+                      >
+                        <span className={`text-sm ${seleccionado ? 'font-medium' : ''}`}>{servicio.nombre}</span>
+                        <span className="font-semibold">{formatearPrecio(servicio.precio)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )
+          )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onCerrar}>
             Cancelar
           </Button>
-          <Button onClick={handleConfirmar} disabled={!nombre.trim() || enviando}>
+          <Button onClick={handleConfirmar} disabled={!nombre.trim() || faltaElegirServicio || enviando}>
             {enviando ? 'Guardando...' : 'Confirmar turno'}
           </Button>
         </DialogFooter>
