@@ -17,6 +17,7 @@ export function HistorialCliente() {
 
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('activos');
 
   useEffect(() => {
@@ -30,6 +31,7 @@ export function HistorialCliente() {
     turnosServicio
       .adminListarHistorial(idClienteReal, cliente.nombre, cliente.telefono)
       .then(setTurnos)
+      .catch((err) => setError(err instanceof Error ? err.message : 'No se pudo cargar el historial'))
       .finally(() => setCargando(false));
   }, [cliente, navigate]);
 
@@ -91,6 +93,8 @@ export function HistorialCliente() {
             <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
+      ) : error ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">No pudimos cargar el historial: {error}</p>
       ) : listaActiva.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{mensajeVacio}</p>
       ) : (

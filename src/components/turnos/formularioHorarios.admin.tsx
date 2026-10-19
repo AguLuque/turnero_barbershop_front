@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
@@ -35,9 +36,11 @@ export function FormularioFranjaHoraria({ abierto, onCerrar, onGuardar }: Props)
 
   useEffect(() => {
     if (!abierto) return;
-    obtenerDuracionTurnoActual().then((duracionMinutos) => {
-      setHorariosDelDia(generarHorariosDelDia(duracionMinutos));
-    });
+    obtenerDuracionTurnoActual()
+      .then((duracionMinutos) => {
+        setHorariosDelDia(generarHorariosDelDia(duracionMinutos));
+      })
+      .catch((err) => toast.error(err instanceof Error ? err.message : 'No se pudieron cargar los horarios'));
   }, [abierto]);
 
   const opcionesHoraFin = horaInicio ? horariosDelDia.filter((h) => h > horaInicio) : horariosDelDia;

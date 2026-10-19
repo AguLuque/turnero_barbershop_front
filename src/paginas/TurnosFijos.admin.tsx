@@ -1,5 +1,5 @@
 // src/paginas/admin/TurnosFijos.tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,11 @@ import { ModalConfirmarBaja } from '../components/turnos/confirmarBaja.admin';
 import type { TurnoFijo } from '../types/dominio.types';
 
 export function TurnosFijos() {
-  const { turnosFijos, cargando, crear, darDeBaja } = useTurnosFijos();
+  const { turnosFijos, cargando, error, recargar, crear, darDeBaja } = useTurnosFijos();
+
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [turnoFijoABaja, setTurnoFijoABaja] = useState<TurnoFijo | null>(null);
 
@@ -55,6 +59,13 @@ export function TurnosFijos() {
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-20 w-full" />
           ))}
+        </div>
+      ) : error && turnosFijos.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <p className="text-sm text-muted-foreground">No pudimos cargar los turnos fijos.</p>
+          <Button variant="outline" size="sm" onClick={recargar}>
+            Reintentar
+          </Button>
         </div>
       ) : turnosFijos.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">No hay turnos fijos cargados</p>

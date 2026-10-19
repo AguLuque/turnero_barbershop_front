@@ -17,7 +17,11 @@ import {
 } from '../servicio/notificacionesPush.servicio';
 
 export function Perfil() {
-  const { perfil, cargando, actualizar } = usePerfil();
+  const { perfil, cargando, error: errorPerfil, actualizar } = usePerfil();
+
+  useEffect(() => {
+    if (errorPerfil) toast.error(errorPerfil);
+  }, [errorPerfil]);
   const { sesion, cerrarSesion, reintentarCargarPerfil } = useAuth();
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');

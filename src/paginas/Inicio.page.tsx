@@ -16,7 +16,7 @@ import { fechaAISO } from '../utils/formatoFecha';
 export function Inicio() {
   const [fecha, setFecha] = useState<Date>(new Date());
   const fechaISO = fechaAISO(fecha);
-  const { slots, avisoOrdenLlegada, cargando, recargar } = useDisponibilidad(fechaISO);
+  const { slots, avisoOrdenLlegada, cargando, error: errorDisponibilidad, recargar } = useDisponibilidad(fechaISO);
   const { perfil } = usePerfil();
   const [horaSeleccionada, setHoraSeleccionada] = useState<string | null>(null);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
@@ -74,6 +74,8 @@ export function Inicio() {
       <GrillaHorarios
         slots={slots}
         cargando={cargando}
+        error={errorDisponibilidad}
+        onReintentar={recargar}
         horaSeleccionada={horaSeleccionada}
         onSeleccionar={setHoraSeleccionada}
       />

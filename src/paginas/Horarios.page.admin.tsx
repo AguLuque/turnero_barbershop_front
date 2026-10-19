@@ -39,6 +39,7 @@ export function Horarios() {
   const [bloqueos, setBloqueos] = useState<HorarioBloqueado[]>([]);
   const [totalBloqueos, setTotalBloqueos] = useState(0);
   const [cargandoBloqueos, setCargandoBloqueos] = useState(true);
+  const [errorBloqueos, setErrorBloqueos] = useState<string | null>(null);
   const [cargandoMasBloqueos, setCargandoMasBloqueos] = useState(false);
   const [bloqueoADesbloquear, setBloqueoADesbloquear] = useState<HorarioBloqueado | null>(null);
 
@@ -48,7 +49,9 @@ export function Horarios() {
   const [guardandoDuracion, setGuardandoDuracion] = useState(false);
 
   useEffect(() => {
-    obtenerDuracionTurnoActual().then(setDuracionTurno);
+    obtenerDuracionTurnoActual()
+      .then(setDuracionTurno)
+      .catch((err) => toast.error(err instanceof Error ? err.message : 'No se pudo cargar la duración del turno'));
   }, []);
 
   useEffect(() => {
@@ -73,10 +76,15 @@ export function Horarios() {
 
   async function cargarBloqueos() {
     setCargandoBloqueos(true);
+    setErrorBloqueos(null);
     try {
       const resultado = await horariosServicio.listarBloqueos({ limit: BLOQUEOS_POR_PAGINA, offset: 0 });
       setBloqueos(resultado.bloqueos);
       setTotalBloqueos(resultado.total);
+    } catch (err) {
+      const mensaje = err instanceof Error ? err.message : 'No se pudieron cargar los días bloqueados';
+      setErrorBloqueos(mensaje);
+      toast.error(mensaje);
     } finally {
       setCargandoBloqueos(false);
     }
@@ -92,6 +100,8 @@ export function Horarios() {
       });
       setBloqueos((actual) => [...actual, ...resultado.bloqueos]);
       setTotalBloqueos(resultado.total);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudieron cargar más días bloqueados');
     } finally {
       setCargandoMasBloqueos(false);
     }
@@ -245,6 +255,13 @@ export function Horarios() {
         <h2 className="mt-2 text-sm font-semibold text-muted-foreground">Días bloqueados</h2>
         {cargandoBloqueos ? (
           <Skeleton className="h-14 w-full" />
+        ) : errorBloqueos && bloqueos.length === 0 ? (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">No pudimos cargar los días bloqueados.</p>
+            <Button variant="outline" size="sm" onClick={cargarBloqueos}>
+              Reintentar
+            </Button>
+          </div>
         ) : bloqueos.length === 0 ? (
           <p className="text-sm text-muted-foreground">No hay días bloqueados próximamente</p>
         ) : (

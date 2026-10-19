@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
@@ -98,6 +99,7 @@ export function FormularioBloqueoDia({ abierto, bloqueos, onCerrar, onGuardar }:
   const [tipo, setTipo] = useState<TipoBloqueo>('completo');
   const [franjas, setFranjas] = useState<HorarioAtencion[]>([]);
   const [cargandoFranjas, setCargandoFranjas] = useState(false);
+  const [errorFranjas, setErrorFranjas] = useState<string | null>(null);
   const [duracionTurno, setDuracionTurno] = useState<number | null>(null);
   const [horariosSeleccionados, setHorariosSeleccionados] = useState<string[]>([]);
   const [horaInicioOL, setHoraInicioOL] = useState('');
@@ -107,7 +109,9 @@ export function FormularioBloqueoDia({ abierto, bloqueos, onCerrar, onGuardar }:
 
   useEffect(() => {
     if (!abierto) return;
-    obtenerDuracionTurnoActual().then(setDuracionTurno);
+    obtenerDuracionTurnoActual()
+      .then(setDuracionTurno)
+      .catch((err) => toast.error(err instanceof Error ? err.message : 'No se pudo cargar la duración del turno'));
   }, [abierto]);
 
   // Cada vez que cambia la fecha, traemos las franjas horarias reales
@@ -120,6 +124,7 @@ export function FormularioBloqueoDia({ abierto, bloqueos, onCerrar, onGuardar }:
     }
 
     setCargandoFranjas(true);
+    setErrorFranjas(null);
     setHorariosSeleccionados([]);
     setHoraInicioOL('');
     setHoraFinOL('');
@@ -128,10 +133,14 @@ export function FormularioBloqueoDia({ abierto, bloqueos, onCerrar, onGuardar }:
     horariosServicio
       .listarFranjasDelDia(diaSemana)
       .then(setFranjas)
+      .catch((err) => {
+        setFranjas([]);
+        setErrorFranjas(err instanceof Error ? err.message : 'No se pudieron cargar los horarios de ese día');
+      })
       .finally(() => setCargandoFranjas(false));
   }, [fecha]);
 
-  const sinAtencionEseDia = !!fecha && !cargandoFranjas && franjas.length === 0;
+  const sinAtencionEseDia = !!fecha && !cargandoFranjas && !errorFranjas && franjas.length === 0;
 
   const horariosDelDia = duracionTurno !== null ? generarHorariosDeFranjas(franjas, duracionTurno) : [];
   const horariosDelDiaCompleto = duracionTurno !== null ? generarHorariosDelDiaCompleto(duracionTurno) : [];
@@ -219,7 +228,11 @@ export function FormularioBloqueoDia({ abierto, bloqueos, onCerrar, onGuardar }:
               <p className="text-sm text-muted-foreground">Verificando este día...</p>
             )}
 
-            {sinAtencionEseDia ? (
+            {errorFranjas ? (
+              <p className="rounded-md bg-muted p-3 text-sm font-medium text-muted-foreground">
+                No pudimos verificar este día: {errorFranjas}
+              </p>
+            ) : sinAtencionEseDia ? (
               <p className="rounded-md bg-muted p-3 text-sm font-medium text-muted-foreground">
                 No hay atención este día, no hay nada para bloquear
               </p>

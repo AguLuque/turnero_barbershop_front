@@ -70,6 +70,7 @@ export function FormularioTurnoFijo({ abierto, onCerrar, onCrear }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [horariosValidos, setHorariosValidos] = useState<string[]>([]);
   const [cargandoHorarios, setCargandoHorarios] = useState(false);
+  const [errorHorarios, setErrorHorarios] = useState<string | null>(null);
 
   const formularioCompleto = nombre.trim() && diaSemana && hora;
 
@@ -79,6 +80,7 @@ export function FormularioTurnoFijo({ abierto, onCerrar, onCrear }: Props) {
       return;
     }
     setCargandoHorarios(true);
+    setErrorHorarios(null);
     setHora('');
     Promise.all([
       horariosServicio.listarFranjasDelDia(Number(diaSemana)),
@@ -87,6 +89,10 @@ export function FormularioTurnoFijo({ abierto, onCerrar, onCrear }: Props) {
       .then(([franjas, horasOcupadas]) => {
         const horasLibres = generarHorariosDeFranjas(franjas).filter((h) => !horasOcupadas.includes(h));
         setHorariosValidos(horasLibres);
+      })
+      .catch((err) => {
+        setHorariosValidos([]);
+        setErrorHorarios(err instanceof Error ? err.message : 'No se pudieron cargar los horarios');
       })
       .finally(() => setCargandoHorarios(false));
   }, [diaSemana]);
@@ -156,6 +162,8 @@ export function FormularioTurnoFijo({ abierto, onCerrar, onCrear }: Props) {
               <p className="text-sm text-muted-foreground">Elegí primero un día</p>
             ) : cargandoHorarios ? (
               <p className="text-sm text-muted-foreground">Buscando horarios...</p>
+            ) : errorHorarios ? (
+              <p className="text-sm text-muted-foreground">No pudimos cargar los horarios: {errorHorarios}</p>
             ) : horariosValidos.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Ese día no tiene horarios libres para un turno fijo nuevo

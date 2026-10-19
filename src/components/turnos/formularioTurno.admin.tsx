@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,7 @@ interface Props {
 export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Props) {
   const [slots, setSlots] = useState<SlotDisponible[]>([]);
   const [cargandoSlots, setCargandoSlots] = useState(true);
+  const [errorSlots, setErrorSlots] = useState<string | null>(null);
   const [hora, setHora] = useState('');
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
@@ -40,9 +42,14 @@ export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Pro
       setIdServicio('');
       recargarServicios();
       setCargandoSlots(true);
+      setErrorSlots(null);
       turnosServicio
         .obtenerDisponibilidad(fecha)
         .then((resultado) => setSlots(resultado.slots))
+        .catch((err) => {
+          setSlots([]);
+          setErrorSlots(err instanceof Error ? err.message : 'No se pudieron cargar los horarios');
+        })
         .finally(() => setCargandoSlots(false));
     }
   }, [abierto, fecha, recargarServicios]);
@@ -57,7 +64,7 @@ export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Pro
   const servicioElegido = servicios.find((s) => s.id === idServicio);
 
   const disponibles = slots.filter((slot) => slot.disponible);
-  const noAtiendeEsteDia = !cargandoSlots && slots.length === 0;
+  const noAtiendeEsteDia = !cargandoSlots && !errorSlots && slots.length === 0;
   const sinTurnosLibres = !cargandoSlots && slots.length > 0 && disponibles.length === 0;
 
   async function handleGuardar() {
@@ -74,6 +81,8 @@ export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Pro
       });
       onCreado();
       onCerrar();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar el turno');
     } finally {
       setEnviando(false);
     }
@@ -92,6 +101,10 @@ export function AdminFormularioTurno({ abierto, fecha, onCerrar, onCreado }: Pro
 
             {cargandoSlots ? (
               <p className="text-sm text-muted-foreground">Buscando horarios...</p>
+            ) : errorSlots ? (
+              <p className="rounded-md bg-muted p-3 text-sm font-medium text-muted-foreground">
+                No pudimos cargar los horarios: {errorSlots}
+              </p>
             ) : noAtiendeEsteDia ? (
               <p className="rounded-md bg-muted p-3 text-sm font-medium text-muted-foreground">
                 No hay atención este día
