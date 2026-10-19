@@ -12,7 +12,11 @@ const items = [
 
 export function AdminBottomNav() {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 flex justify-around border-t bg-background pb-[env(safe-area-inset-bottom)] pt-2">
+    // z-40: queda por encima del contenido (ej. una tarjeta mientras se arrastra).
+    // Grilla de columnas iguales para que las 5 opciones entren en cualquier ancho
+    // de celular sin cortarse ni empujarse entre si.
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid max-w-md grid-cols-5 pt-2">
       {items.map(({ to, label, icono: Icono, disponible }) =>
         disponible ? (
           <NavLink
@@ -20,24 +24,26 @@ export function AdminBottomNav() {
             to={to}
             end
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 px-2 pb-2 text-xs ${isActive ? 'text-primary' : 'text-muted-foreground'
+              `flex min-w-0 flex-col items-center gap-1 px-0.5 pb-2 text-[11px] leading-tight min-[360px]:text-xs ${
+                isActive ? 'text-primary' : 'text-muted-foreground'
               }`
             }
           >
-            <Icono size={22} />
-            {label}
+            <Icono size={22} className="shrink-0" />
+            <span className="w-full truncate text-center">{label}</span>
           </NavLink>
         ) : (
           <button
             key={to}
             onClick={() => toast('Próximamente')}
-            className="flex flex-col items-center gap-1 px-2 pb-2 text-xs text-muted-foreground/40"
+            className="flex min-w-0 flex-col items-center gap-1 px-0.5 pb-2 text-[11px] leading-tight text-muted-foreground/40 min-[360px]:text-xs"
           >
-            <Icono size={22} />
-            {label}
+            <Icono size={22} className="shrink-0" />
+            <span className="w-full truncate text-center">{label}</span>
           </button>
         )
       )}
+      </div>
     </nav>
   );
 }
