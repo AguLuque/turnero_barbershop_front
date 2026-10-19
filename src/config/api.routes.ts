@@ -56,6 +56,7 @@ export const API_ROUTES = {
     base: '/servicios',
     activos: (idPeluqueria: string) => `/servicios?idPeluqueria=${idPeluqueria}`,
     admin: '/servicios/admin',
+    orden: '/servicios/orden',
     porId: (idServicio: string) => `/servicios/${idServicio}`,
   },
 

@@ -31,5 +31,12 @@ export function useServicios(paraAdmin: boolean = false) {
     recargar();
   }, [recargar]);
 
-  return { servicios, cargando, error, recargar };
+  // Permite reflejar un cambio al instante (ej. reordenar) antes de que responda el servidor.
+  const reemplazarServicios = useCallback((nuevos: Servicio[]) => {
+    idPeticionRef.current++; // descarta cualquier carga en curso que traeria el orden viejo
+    setServicios(nuevos);
+    setCargando(false);
+  }, []);
+
+  return { servicios, cargando, error, recargar, reemplazarServicios };
 }

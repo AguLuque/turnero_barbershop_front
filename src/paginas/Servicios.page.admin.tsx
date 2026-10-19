@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,7 +21,11 @@ import { ModalConfirmarEliminarServicio } from '../components/servicios/confirma
 import type { Servicio } from '../types/dominio.types';
 
 export function Servicios() {
-  const { servicios, cargando, error, recargar } = useServicios(true);
+  const { servicios, cargando, error, recargar, reemplazarServicios } = useServicios(true);
+  const sensores = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [servicioAEditar, setServicioAEditar] = useState<Servicio | null>(null);
   const [servicioAEliminar, setServicioAEliminar] = useState<Servicio | null>(null);
@@ -58,6 +72,24 @@ export function Servicios() {
     }
   }
 
+  // El nuevo orden se ve al instante; si el servidor falla, vuelve al anterior.
+  async function handleFinArrastre({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+
+    const ordenAnterior = servicios;
+    const desde = servicios.findIndex((s) => s.id === active.id);
+    const hasta = servicios.findIndex((s) => s.id === over.id);
+    const nuevoOrden = arrayMove(servicios, desde, hasta);
+    reemplazarServicios(nuevoOrden);
+
+    try {
+      reemplazarServicios(await serviciosServicio.reordenar(nuevoOrden.map((s) => s.id)));
+    } catch (err) {
+      reemplazarServicios(ordenAnterior);
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar el nuevo orden');
+    }
+  }
+
   async function handleConfirmarEliminar(servicio: Servicio) {
     try {
       await serviciosServicio.eliminar(servicio.id);
@@ -76,6 +108,7 @@ export function Servicios() {
         <h1 className="text-xl font-semibold">Servicios y precios</h1>
         <p className="text-sm text-muted-foreground">
           Son los servicios que tus clientes eligen al reservar. Cuando cambien los precios, actualizalos acá.
+          Arrastralos desde la manija para elegir en qué orden los ven tus clientes.
         </p>
       </div>
 
@@ -95,17 +128,21 @@ export function Servicios() {
           Todavía no cargaste servicios. Agregá al menos uno para que tus clientes vean los precios.
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {servicios.map((servicio) => (
-            <TarjetaServicio
-              key={servicio.id}
-              servicio={servicio}
-              onEditar={abrirEdicion}
-              onCambiarActivo={handleCambiarActivo}
-              onEliminar={setServicioAEliminar}
-            />
-          ))}
-        </div>
+        <DndContext sensors={sensores} collisionDetection={closestCenter} onDragEnd={handleFinArrastre}>
+          <SortableContext items={servicios.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <div className="flex flex-col gap-2">
+              {servicios.map((servicio) => (
+                <TarjetaServicio
+                  key={servicio.id}
+                  servicio={servicio}
+                  onEditar={abrirEdicion}
+                  onCambiarActivo={handleCambiarActivo}
+                  onEliminar={setServicioAEliminar}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
 
       <FormularioServicio

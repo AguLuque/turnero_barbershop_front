@@ -41,6 +41,15 @@ export const serviciosServicio = {
     return servicio;
   },
 
+  // Guarda el orden completo: ids de todos los servicios en la posicion deseada.
+  async reordenar(idsEnOrden: string[]): Promise<Servicio[]> {
+    const { servicios } = await apiFetch<{ servicios: Servicio[] }>(API_ROUTES.servicios.orden, {
+      metodo: 'PATCH',
+      cuerpo: { ids: idsEnOrden },
+    });
+    return servicios;
+  },
+
   async eliminar(idServicio: string): Promise<void> {
     await apiFetch<{ eliminado: boolean }>(API_ROUTES.servicios.porId(idServicio), { metodo: 'DELETE' });
   },
