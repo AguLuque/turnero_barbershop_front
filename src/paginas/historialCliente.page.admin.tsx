@@ -100,7 +100,7 @@ export function HistorialCliente() {
       ) : (
         <div className="flex flex-col gap-2">
           {listaActiva.map((turno) => (
-            <TarjetaTurnoAdmin key={turno.id} turno={turno} onMarcarFalto={() => {}} onCancelar={() => {}} />
+            <TarjetaTurnoAdmin key={turno.id} turno={turno} mostrarFecha />
           ))}
         </div>
       )}

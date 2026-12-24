@@ -11,7 +11,7 @@ import { TarjetaTurnoAdmin } from '../components/turnos/infoTurno.admin';
 import { AdminFormularioTurno } from '../components/turnos/formularioTurno.admin';
 import { ModalConfirmarFalto } from '../components/turnos/confirmarFalto.admin';
 import { ModalConfirmarCancelacionAdmin } from '../components/turnos/confirmarCancelacion.admin';
-import { fechaAISO, formatearFechaLegible } from '../utils/formatoFecha';
+import { fechaAISO, formatearFechaCorta } from '../utils/formatoFecha';
 import type { Turno } from '../types/dominio.types';
 
 function sumarDias(fecha: Date, dias: number): Date {
@@ -70,7 +70,7 @@ export function TurnosDelDia() {
             className={buttonVariants({ variant: 'ghost', className: 'flex items-center gap-2 capitalize' })}
           >
             <CalendarDays size={18} />
-            {formatearFechaLegible(fechaISO)}
+            {formatearFechaCorta(fechaISO)}
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0">
             <Calendar mode="single" selected={fecha} onSelect={(d) => d && setFecha(d)} />

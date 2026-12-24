@@ -9,6 +9,12 @@ export interface Peluqueria {
   instagram: string | null;
   bio_peluquero: string | null;
 }
+// Mensaje que se muestra al entrar a la app (ej: "el peluquero canceló tu turno").
+export interface Aviso {
+  id: string;
+  mensaje: string;
+}
+
 export type EstadoTurno = 'confirmado' | 'cancelado' | 'completado' | 'falto';
 export type CreadoPor = 'cliente' | 'admin';
 

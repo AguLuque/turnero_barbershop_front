@@ -63,4 +63,9 @@ export const API_ROUTES = {
   notificaciones: {
     suscribir: '/notificaciones/suscribir',
   },
+
+  avisos: {
+    base: '/avisos',
+    leidos: '/avisos/leidos',
+  },
 } as const;

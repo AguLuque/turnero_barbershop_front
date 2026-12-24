@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Header } from './header';
 import { BottomNav } from './BottomNav';
+import { AvisosPendientes } from './avisosPendientes';
 
 export function LayoutPrincipal() {
   return (
@@ -10,6 +11,7 @@ export function LayoutPrincipal() {
         <Outlet />
       </main>
       <BottomNav />
+      <AvisosPendientes />
     </div>
   );
 }

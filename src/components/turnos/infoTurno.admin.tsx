@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Turno } from '../../types/dominio.types';
-import { formatearHora, fechaAISO } from '../../utils/formatoFecha';
+import { formatearHora, fechaAISO, formatearFechaCorta } from '../../utils/formatoFecha';
 import { armarLinkWhatsapp } from '../../utils/whatsapp';
 import { formatearPrecio } from '../../utils/formatoPrecio';
 
@@ -23,11 +23,15 @@ const ETIQUETAS_ESTADO: Record<Turno['estado'], string> = {
 
 interface Props {
   turno: Turno;
-  onMarcarFalto: (turno: Turno) => void;
-  onCancelar: (turno: Turno) => void;
+  // Sin handler no se muestra el boton: asi una pantalla de solo lectura (como
+  // el historial de un cliente) no tiene botones que no hagan nada.
+  onMarcarFalto?: (turno: Turno) => void;
+  onCancelar?: (turno: Turno) => void;
+  // Para listas que mezclan varios dias: sin la fecha no se sabe de cual es cada turno.
+  mostrarFecha?: boolean;
 }
 
-export function TarjetaTurnoAdmin({ turno, onMarcarFalto, onCancelar }: Props) {
+export function TarjetaTurnoAdmin({ turno, onMarcarFalto, onCancelar, mostrarFecha = false }: Props) {
   const mensajeWhatsapp = `Hola ${turno.nombre_cliente}! Te escribo por tu turno de las ${formatearHora(turno.hora)} hs en la barbería.`;
 
   const ahora = new Date();
@@ -35,14 +39,20 @@ export function TarjetaTurnoAdmin({ turno, onMarcarFalto, onCancelar }: Props) {
   const esHoy = turno.fecha === fechaAISO(ahora);
   const turnoTodaviaNoOcurrio =
     turno.fecha > fechaAISO(ahora) || (esHoy && turno.hora.slice(0, 5) > horaActual);
-  const mostrarBotonFalto = turno.estado === 'confirmado' && !turnoTodaviaNoOcurrio;
-  const mostrarBotonCancelar = turno.estado === 'confirmado';
+  // El sistema pasa a "completado" los turnos vencidos, pero el peluquero tiene
+  // que poder marcar que el cliente no vino aunque ya se haya completado.
+  const mostrarBotonFalto =
+    !!onMarcarFalto && (turno.estado === 'confirmado' || turno.estado === 'completado') && !turnoTodaviaNoOcurrio;
+  const mostrarBotonCancelar = !!onCancelar && turno.estado === 'confirmado';
 
   return (
     <Card className="py-0">
       <CardContent className="flex items-center justify-between gap-3 p-4">
         <div className="flex flex-col gap-1">
-          <p className="font-medium">{formatearHora(turno.hora)} hs</p>
+          <p className="font-medium capitalize">
+            {mostrarFecha && `${formatearFechaCorta(turno.fecha)} · `}
+            {formatearHora(turno.hora)} hs
+          </p>
           <p className="text-sm text-muted-foreground">{turno.nombre_cliente}</p>
           {turno.nombre_servicio && (
             <p className="text-sm text-muted-foreground">
