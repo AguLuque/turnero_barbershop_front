@@ -5,6 +5,11 @@ import { defineConfig } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 
 export default defineConfig({
+  // Identifica cada build: el cartel de "hay novedades" lo usa para mostrarse una
+  // sola vez por version en lugar de cada vez que se abre la app.
+  define: {
+    __APP_VERSION__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     tailwindcss(),
